@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "mount_root": "/mnt/drivemounter",
+  "retry_interval": 60,
+  "drives": []
+}

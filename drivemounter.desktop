@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=DriveMounter
+Comment=Mount network drives (SMB, NFS, SFTP, WebDAV)
+# The program asks for the administrator password itself (pkexec) and
+# hands the display environment over to the root process, so the GUI
+# really opens - pkexec alone would reset DISPLAY/WAYLAND_DISPLAY and
+# the window would never appear.
+Exec=/usr/bin/drivemounter --gui
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;
+Keywords=network;mount;smb;nfs;sftp;webdav;raid;

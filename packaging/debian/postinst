@@ -1,0 +1,6 @@
+#!/bin/sh
+# Made with Open Code (AI) for the world
+set -e
+. /usr/share/drivemounter/package-common.sh
+dm_start_daemon
+exit 0

@@ -1,0 +1,19 @@
+# Made with Open Code (AI) for the world
+post_install() {
+    . /usr/share/drivemounter/package-common.sh
+    dm_start_daemon
+}
+
+post_upgrade() {
+    post_install
+}
+
+pre_remove() {
+    . /usr/share/drivemounter/package-common.sh
+    dm_stop_daemon
+}
+
+post_remove() {
+    . /usr/share/drivemounter/package-common.sh
+    dm_remove_units
+}

@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# Made with Open Code (AI) for the world
+set -euo pipefail
+umask 022
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT="$(cd "$HERE/.." && pwd)"
+PKG="drivemounter"
+VERSION="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from drivemounter.config import APP_VERSION; print(APP_VERSION)' "$PROJECT")"
+RELEASE="1"
+FINAL_OUT="$PROJECT/packages"
+WORK="$(mktemp -d /tmp/drivemounter-package.XXXXXX)"
+OUT="$WORK/out"
+STAGE="$WORK/root"
+BSDTAR="${BSDTAR:-}"
+RPMBUILD="${RPMBUILD:-}"
+
+cleanup() {
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+die() {
+    printf 'build: %s\n' "$*" >&2
+    exit 1
+}
+
+need() {
+    command -v "$1" >/dev/null 2>&1 || die "missing build tool: $1"
+}
+
+need dpkg-deb
+need gzip
+need python3
+need sha256sum
+need tar
+
+if [ -z "$BSDTAR" ]; then
+    BSDTAR="$(command -v bsdtar || true)"
+fi
+[ -n "$BSDTAR" ] && [ -x "$BSDTAR" ] || die "missing build tool: bsdtar (set BSDTAR=/path/to/bsdtar)"
+
+if [ -z "$RPMBUILD" ]; then
+    RPMBUILD="$(command -v rpmbuild || true)"
+fi
+[ -n "$RPMBUILD" ] && [ -x "$RPMBUILD" ] || die "missing build tool: rpmbuild (set RPMBUILD=/path/to/rpmbuild)"
+
+install -d -m 0755 "$OUT"
+
+build_stage() {
+    PREFIX=/usr DESTDIR="$STAGE" "$PROJECT/install.sh" >/dev/null
+    install -d -m 0755 "$STAGE/usr/share/doc/$PKG"
+    install -m 0644 "$HERE/packages-README.md" "$STAGE/usr/share/doc/$PKG/packages-README.md"
+
+    cat > "$STAGE/usr/share/doc/$PKG/copyright" <<'EOF'
+DriveMounter
+============
+
+Author: Open Code (AI) with @FriendlyHacker
+
+This project is released into the public domain under CC0 1.0 Universal.
+There are no copyright reservations. See LICENSE for the full text.
+
+Made with Open Code (AI) for the world.
+EOF
+
+    find "$STAGE" -type d -exec chmod 0755 {} +
+    find "$STAGE/usr/lib/drivemounter" -type f -exec chmod 0644 {} +
+    chmod 0755 "$STAGE/usr/lib/drivemounter/launcher"
+}
+
+build_deb() {
+    local distro="$1"
+    local output="$2"
+    local root="$WORK/deb-$distro"
+    local installed_size
+
+    rm -rf "$root"
+    cp -a "$STAGE" "$root"
+    install -d -m 0755 "$root/DEBIAN"
+    install -m 0755 "$HERE/debian/postinst" "$root/DEBIAN/postinst"
+    install -m 0755 "$HERE/debian/prerm" "$root/DEBIAN/prerm"
+    install -m 0755 "$HERE/debian/postrm" "$root/DEBIAN/postrm"
+    installed_size="$(du -sk "$root" | awk '{print $1}')"
+
+    cat > "$root/DEBIAN/control" <<EOF
+Package: $PKG
+Version: $VERSION-$RELEASE
+Section: admin
+Priority: optional
+Architecture: all
+Maintainer: Open Code (AI) <noreply@localhost>
+Installed-Size: $installed_size
+Depends: python3 (>= 3.6), cifs-utils, nfs-common, sshfs, davfs2, python3-gi, gir1.2-gtk-3.0, pkexec | policykit-1
+Recommends: systemd, zfsutils-linux
+Homepage: https://opencode.ai
+X-Package-Distro: $distro
+Description: Mount network drives automatically (SMB, NFS, SFTP, WebDAV)
+ DriveMounter mounts SMB/CIFS, NFS, SFTP and WebDAV shares on Linux. It
+ offers a GTK desktop window and a text interface, stores credentials in
+ protected files, mounts selected drives at boot and keeps retrying when a
+ server is temporarily unreachable. Mounting requires root permissions.
+EOF
+
+    (
+        cd "$root"
+        find . -type f ! -path './DEBIAN/*' -printf '%P\0' | sort -z | xargs -0 md5sum > DEBIAN/md5sums
+    )
+
+    dpkg-deb --build -Zxz --root-owner-group "$root" "$OUT/$output" >/dev/null
+}
+
+build_rpm() {
+    local top="$WORK/rpm"
+    local built
+
+    install -d -m 0755 "$top/BUILD" "$top/BUILDROOT" "$top/RPMS" "$top/SOURCES" "$top/SPECS" "$top/SRPMS" "$top/rpmdb"
+    install -m 0644 "$HERE/rpm/drivemounter.spec" "$top/SPECS/drivemounter.spec"
+    # The version/release come from the program source (config.py), not
+    # from the spec file - otherwise the RPM silently ships as 1.0.0
+    # while the .deb builds carry the real version.
+    sed -i "s/^Version:.*/Version:        $VERSION/" "$top/SPECS/drivemounter.spec"
+    sed -i "s/^Release:.*/Release:        $RELEASE/" "$top/SPECS/drivemounter.spec"
+    tar --sort=name --mtime='2026-11-01 00:00:00 UTC' --owner=0 --group=0 --numeric-owner \
+        -czf "$top/SOURCES/drivemounter-root.tar.gz" -C "$WORK" root
+
+    "$RPMBUILD" -bb \
+        --dbpath "$top/rpmdb" \
+        --define "_dbpath $top/rpmdb" \
+        --define "_dbpath_rebuild $top/rpmdb" \
+        --define "_topdir $top" \
+        --define "_builddir $top/BUILD" \
+        --define "_buildrootdir $top/BUILDROOT" \
+        "$top/SPECS/drivemounter.spec"
+
+    built="$(find "$top/RPMS" -type f -name '*.rpm' -print -quit)"
+    [ -n "$built" ] || die "rpmbuild produced no package"
+    cp "$built" "$OUT/DriveMounter_Fedora.rpm"
+}
+
+build_arch() {
+    local arch="$WORK/arch"
+    local installed_size
+    local builddate
+
+    rm -rf "$arch"
+    cp -a "$STAGE" "$arch"
+    install -m 0644 "$HERE/arch.INSTALL" "$arch/.INSTALL"
+    installed_size="$(find "$arch" -type f -printf '%s\n' | awk '{s+=$1} END {print s+0}')"
+    builddate="$(date +%s)"
+
+    cat > "$arch/.PKGINFO" <<EOF
+# Generated by build.sh
+pkgname = $PKG
+pkgbase = $PKG
+xdata = pkgtype=pkg
+pkgver = $VERSION-$RELEASE
+pkgdesc = Mount network drives automatically (SMB, NFS, SFTP, WebDAV)
+url = https://opencode.ai
+builddate = $builddate
+packager = Open Code (AI) <noreply@localhost>
+size = $installed_size
+arch = any
+license = CC0-1.0
+depend = python
+depend = cifs-utils
+depend = nfs-utils
+depend = sshfs
+depend = davfs2
+depend = python-gobject
+depend = gtk3
+depend = polkit
+optdepend = zfs-utils: RAID manager (software RAID via ZFS)
+install = .INSTALL
+EOF
+
+    cat > "$arch/.BUILDINFO" <<EOF
+format = 2
+pkgname = $PKG
+pkgbase = $PKG
+pkgver = $VERSION-$RELEASE
+pkgarch = any
+packager = Open Code (AI) <noreply@localhost>
+builddate = $builddate
+builddir = /build
+startdir = /startdir
+buildtool = manual
+buildtoolver = 1
+buildenv = !distcc
+buildenv = color
+options = !strip
+options = !debug
+EOF
+
+    chmod 0644 "$arch/.PKGINFO" "$arch/.BUILDINFO" "$arch/.INSTALL"
+
+    "$BSDTAR" -cf - --format=mtree \
+        --uid 0 --gid 0 --uname root --gname root \
+        --options='!all,use-set,type,uid,gid,mode,time,size,sha256,link' \
+        -C "$arch" . | grep -v '^\. ' | gzip -n > "$WORK/arch.MTREE"
+    install -m 0644 "$WORK/arch.MTREE" "$arch/.MTREE"
+
+    "$BSDTAR" --uid 0 --gid 0 --uname root --gname root --format=pax --zstd \
+        -cf "$OUT/DriveMounter_Arch.pkg.tar.zst" -C "$arch" .
+}
+
+write_package_docs() {
+    install -m 0644 "$HERE/packages-README.md" "$OUT/README.md"
+    install -m 0644 "$PROJECT/project_infos/LICENSE" "$OUT/LICENSE"
+    (
+        cd "$OUT"
+        printf '# Made with Open Code (AI) for the world\n' > SHA256SUMS
+        sha256sum "DriveMounter_Debian.deb" "DriveMounter_Ubuntu.deb" \
+            "DriveMounter_Fedora.rpm" "DriveMounter_Arch.pkg.tar.zst" >> SHA256SUMS
+    )
+}
+
+build_stage
+build_deb debian "DriveMounter_Debian.deb"
+build_deb ubuntu "DriveMounter_Ubuntu.deb"
+build_rpm
+build_arch
+write_package_docs
+
+rm -rf "$FINAL_OUT"
+cp -a "$OUT" "$FINAL_OUT"
+
+printf 'Built DriveMounter %s-%s in %s\n' "$VERSION" "$RELEASE" "$FINAL_OUT"
+ls -lh "$FINAL_OUT"

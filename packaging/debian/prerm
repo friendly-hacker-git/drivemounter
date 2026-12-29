@@ -1,0 +1,8 @@
+#!/bin/sh
+# Made with Open Code (AI) for the world
+set -e
+. /usr/share/drivemounter/package-common.sh
+if [ "$1" = "remove" ] || [ "$1" = "upgrade" ]; then
+    dm_stop_daemon
+fi
+exit 0

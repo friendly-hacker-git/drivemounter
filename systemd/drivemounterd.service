@@ -1,0 +1,15 @@
+# Made with Open Code (AI) for the world
+[Unit]
+Description=DriveMounter retry daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/drivemounter daemon
+Restart=always
+RestartSec=15
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

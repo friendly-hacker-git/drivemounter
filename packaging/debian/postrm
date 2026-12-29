@@ -1,0 +1,10 @@
+#!/bin/sh
+# Made with Open Code (AI) for the world
+set -e
+if [ -f /usr/share/drivemounter/package-common.sh ]; then
+    . /usr/share/drivemounter/package-common.sh
+    if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+        dm_remove_units
+    fi
+fi
+exit 0
