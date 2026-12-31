@@ -30,6 +30,11 @@ def _apply_system_theme():
     if os.environ.get("GTK_THEME"):
         return
     settings = Gtk.Settings.get_default()
+    if settings is None:
+        # No display connection (headless start / GTK could not
+        # initialize): nothing to adapt - creating the window reports
+        # display problems with a clear message of its own.
+        return
     theme = (settings.get_property("gtk-theme-name") or "").lower()
     if "dark" in theme or "black" in theme:
         return

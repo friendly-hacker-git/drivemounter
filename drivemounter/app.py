@@ -47,6 +47,13 @@ def _run_gui(cfg_path=None):
         print("application launcher (it asks for the admin password itself),")
         print("or run:  sudo drivemounter --gui")
         return 1
+    # The session environment MUST be restored BEFORE the gui module is
+    # imported: GTK opens its display connection at import time, and a
+    # scrubbed environment (pkexec/sudo without handed-over variables)
+    # would kill it for good - the window could then never open
+    # (hardening applied 2026-12-31, same pattern as Linux Updater).
+    from .sessionenv import adopt_desktop_session
+    adopt_desktop_session()
     try:
         from . import gui
     except ImportError:

@@ -9,7 +9,7 @@ import tempfile
 
 APP_NAME = "DriveMounter"
 APP_COMMAND = "drivemounter"
-APP_VERSION = "1.5.1"
+APP_VERSION = "1.5.2"
 APP_TAGLINE = "Network drive mounter for Linux"
 LICENSE_NAME = "CC0 1.0 Universal"
 BRANDING = "Made with Open Code (AI) for the world"
