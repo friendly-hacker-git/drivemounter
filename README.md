@@ -21,18 +21,18 @@ Made with Open Code (AI) for the world
 
 
 
-Ever had the problem o having a linux server app or linux server OS that gave
+Ever had the problem o having a Linux server app or Linux server OS that gave
 you the possibility of doing backups but only on a local storage?
 Ever wanted to automatically mount a network drive or a usb drive directly at
 system startup without having to type in your login credentials every single
 time you want to go to this drive?
 Ever wanted to sync your files to a network storage via e.g. "Free File Sync"
 but were only able to reach a local drive?
-Every needed to combine widows systems and linux systems in a network via a
+Every needed to combine widows systems and Linux systems in a network via a
 SMB NAS and let them work together perfectly?
 
 You want to mount your NAS via SMB or NFS or a server via WebDAV or SFTP as a
-local storage onto your linux systemn and that without having to login back to
+local storage onto your Linux system and that without having to login back to
 your network drive every single time and without having to fear the safety of
 your locally stored login credentials?
 
@@ -41,15 +41,15 @@ This tool does everything you need!
 
 
 And the best of it all:
-You can use it to buld your own software raid via ZFS on you own PC too!
+You can use it to build your own software raid via ZFS on your own PC too!
 Thanks to this tool you could also setup an experimental test NAS easily with
 the help of two USB Drives and a Raspberry Pi (this setup is not recommended
 for final usage, please use a real NAS system for your final setup instead).
 
 
 
-This little tool is small but VERY powerfull.
-If you as me than this tool should be pre build in into EVERY linux system!
+This little tool is small but VERY powerful.
+If you as me than this tool should be pre build in into EVERY Linux system!
 
 
 
