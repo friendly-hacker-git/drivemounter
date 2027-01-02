@@ -21,14 +21,14 @@ Made with Open Code (AI) for the world
 
 
 
-Ever had the problem o having a Linux server app or Linux server OS that gave
+Ever had the problem of having a Linux server app or Linux server OS that gave
 you the possibility of doing backups but only on a local storage?
 Ever wanted to automatically mount a network drive or a usb drive directly at
 system startup without having to type in your login credentials every single
 time you want to go to this drive?
 Ever wanted to sync your files to a network storage via e.g. "Free File Sync"
 but were only able to reach a local drive?
-Every needed to combine widows systems and Linux systems in a network via a
+Ever needed to combine widows systems and Linux systems in a network via a
 SMB NAS and let them work together perfectly?
 
 You want to mount your NAS via SMB or NFS or a server via WebDAV or SFTP as a
@@ -49,7 +49,7 @@ for final usage, please use a real NAS system for your final setup instead).
 
 
 This little tool is small but VERY powerful.
-If you as me than this tool should be pre build in into EVERY Linux system!
+If you ask me then this tool should be pre build in into EVERY Linux system!
 
 
 
